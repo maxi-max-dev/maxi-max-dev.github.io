@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qwen4 本地部署指南</title>
+<meta name="claude:search" content="一份在 RTX 4060 笔记本（8G 显存、16G 内存）上本地部署千问 Qwen4-35B-A3B 的中文安装手册。按步骤安装 Strata 或 LM Studio 跑模型，再装 Open WebUI 当聊天界面，附隐私、记忆、无限制版和排错说明。像一份带复制按钮的技术说明书。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 冷静、清楚的装机手册，给不写代码的人照着做
+   IDEA: 一张贴在机箱旁的装机说明卡
+   PICTURE: 顶部一张接线图——4060 主机居中，Mac/手机连进来
+   COLOUR and TYPE: 白底、墨色、信号绿整条色带；Space Grotesk 标题 + Inter 正文
+   LAYOUT: 绿色首屏放结论和接线图，下面是编号步骤、表格和排错 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e9f5ee);--sub:light-dark(#4a5550,#a9bdb2);--g:#00a862;--mist:light-dark(#eafaf2,#0e2419);--line:light-dark(#d9e4de,#1f3a2c);--code:light-dark(#f3f6f4,#0b1d14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+h1,h2,h3{font-family:"Space Grotesk",Inter,"PingFang SC",sans-serif;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(24px,3vw,30px);margin-top:1.6em}h3{font-size:18px;margin-top:1.4em}
+.hero{background:var(--g);color:#04140c}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center}
+.hero p{font-size:17px;max-width:34em;margin:.4em 0}
+.hero small{display:block;margin-top:14px;font-size:13px;opacity:.8}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;padding:10px max(5vw,16px);overflow-x:auto}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:8px;background:var(--mist)}
+.nav a:focus-visible,button:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--sub);font-size:14px}
+ol.steps{padding-left:1.4em}ol.steps li{margin:.5em 0}
+.note{background:var(--mist);border-radius:12px;padding:14px 18px;margin:14px 0}
+.pre{position:relative;margin:12px 0}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:0}
+code{font:14px ui-monospace,Menlo,Consolas,monospace;background:var(--code);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+pre code{background:none;padding:0}
+.copy{position:absolute;top:6px;right:6px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:13px Inter,sans-serif;cursor:pointer}
+a{color:var(--g)}
+.foot{color:var(--sub);font-size:14px;border-top:1px solid var(--line)}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}html{scroll-padding-top:72px}
+@media(max-width:900px){.nav{position:static}}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.fig{min-height:240px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--sub)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>
+{const end=new Date(2026,11,10,23,59);if(Date.now()>end){document.addEventListener('DOMContentLoaded',()=>{document.body.innerHTML='<p style="padding:40px;font:18px sans-serif">这个页面已过期。</p>'})}}
+</script>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>4060 笔记本跑千问4，完全本地</h1>
+      <p>4060 当家里的 AI 主机：<b>Strata</b> 跑 <b>Qwen4-35B-A3B</b>，<b>Open WebUI</b> 当聊天界面。只在这台电脑上用就够了，Mac 和手机想连再连。</p>
+      <p>能做的：文字聊天、看图片。不能听语音。</p>
+      <small>2026-12-08 整理，Claude、Gemini、Codex 三份方案合并。速度数据来自别人的机器，没在你的 4060 上实测过。</small>
+    </div>
+    <div class="fig" aria-label="接线图：4060 主机运行 Strata 和 Open WebUI，Mac 和手机可选连接"><svg id="diag"></svg></div>
+  </div>
+</header>
+
+<nav class="nav scroll">
+  <a href="#prep">装之前</a><a href="#strata">1 装 Strata</a><a href="#lms">备选 LM Studio</a><a href="#webui">2 Open WebUI</a><a href="#memory">记忆</a><a href="#privacy">隐私</a><a href="#nofilter">无限制版</a><a href="#check">验收</a><a href="#fix">排错</a>
+</nav>
+
+<main class="band"><div class="wrap">
+
+<h2 id="why">为什么 B 站有人能跑到 80 token/s</h2>
+<ol class="steps">
+  <li><b>换了引擎 Strata</b>：模型的 256 个"专家"放在内存里，常用的提前搬进显存，大多数时候要用的已经在显卡上了。</li>
+  <li><b>一次猜两个词（MTP）</b>：80+ 是数数这类重复内容的最好情况，平时聊天大约 70。</li>
+  <li><b>上下文压缩（int8 KV）</b>：12.8 万字以内只占显存，不占内存。</li>
+  <li><b>他的机器更宽裕</b>：32G 内存，测速时只跑这一个程序。你只有 16G，所以选更小的 <b>Strata Compact（11.5GB）</b>包。速度会低于 70，具体多少要实测。</li>
+</ol>
+
+<h2 id="prep">装之前</h2>
+<ol class="steps">
+  <li>硬盘留 40G 以上，装在 SSD 上。</li>
+  <li>NVIDIA 驱动更新到最新。</li>
+  <li>电源设置：插电时合盖不睡眠、不休眠；Windows 更新放到活动时间以外。</li>
+  <li>这台电脑尽量只当 AI 主机用，别开浏览器、游戏，因为 16G 内存是最紧的地方。</li>
+</ol>
+
+<h2 id="strata">第 1 步：装 Strata（首选）</h2>
+<ol class="steps">
+  <li>打开 <a href="https://github.com/Niko1221/Strata/releases/latest">github.com/Niko1221/Strata/releases/latest</a>，下载 <code>Strata-版本号-windows-x64-setup.exe</code> 并安装。它是 MIT 开源，GitHub 有 5.7 万星。</li>
+  <li>打开 app，它会自动下载适合你显卡的引擎。模型选 <b>Qwen4-35B-A3B → Strata Compact</b>。</li>
+  <li>先在 app 里直接聊几句，看看速度。<b>只在这台电脑上用的话，到这里就装好了。</b></li>
+  <li>想接 Open WebUI 或者让手机连过来，就在设置里打开本地服务 / API，记下地址。B 站那位作者用的是 8085 端口，以 app 里显示的为准。</li>
+  <li>对话缓存（prompt cache）设成 2~3，否则很占内存。</li>
+  <li>温度这些参数保持官方推荐值，别调太低，调低了容易一直重复。</li>
+</ol>
+<div class="note">跑不起来、报错，或者比 LM Studio 还慢 → 换下面的 LM Studio。</div>
+
+<h2 id="lms">备选：LM Studio</h2>
+<ol class="steps">
+  <li>到 <a href="https://lmstudio.ai">lmstudio.ai</a> 下载最新版。</li>
+  <li>搜 <code>unsloth/Qwen4-35B-A3B-GGUF</code>，下载 <b>UD-IQ2_XXS</b>（约 23G，稳）。内存够的话可以试 <b>UD-IQ3_XXS</b>（约 29G，效果更好但更挤）。</li>
+  <li>加载时：上下文 16384；GPU 层数拉满；如果有"把 MoE 专家放到 CPU"的选项就打开；关掉深度思考。</li>
+  <li>想让别的设备连：在开发者页打开 Server，勾选 Serve on Local Network，地址是 <code>http://4060的IP:1234/v1</code>。</li>
+</ol>
+<div class="note">⚠️ 别直接用 <code>ollama run qwen4</code>，默认包约 36GB，这台电脑跑不动。</div>
+
+<h2 id="webui">第 2 步：Open WebUI（可选，想用记忆功能或多设备时装）</h2>
+<p>它也装在 4060 上。它是一个用浏览器打开的聊天页面，地址是 <code>localhost</code>，也就是本机，数据不会离开这台电脑。</p>
+<ol class="steps">
+  <li>装 Python 3.11，然后在 PowerShell 里运行：
+    <div class="pre"><pre><code>pip install open-webui
+open-webui serve</code></pre><button class="copy">复制</button></div>
+    不要用 Docker Desktop：它在 Windows 上要多占好几 G 内存。</li>
+  <li>浏览器打开 <code>http://localhost:8080</code>，注册第一个账号。这个账号只存在本机，就是管理员。</li>
+  <li>设置 → 连接 → 添加 OpenAI 兼容接口，填第 1 步记下的地址。</li>
+  <li>设置 → 个性化 → 打开"记忆"，再写一页"关于我"，1000 字以内。</li>
+  <li>关掉网页搜索和使用统计。</li>
+  <li>想让 Mac 或手机用：连同一个 WiFi，打开 <code>http://4060的IP:8080</code>。手机上可以"添加到主屏幕"。人在外面也想用，再装 Tailscale，只在本地用就不需要。</li>
+</ol>
+<p>系统提示词参考：</p>
+<div class="pre"><pre><code>你是我的私人 AI 伙伴。我会跟你聊每天的事、想法和感受，也会问一些普通问题。
+先认真听，我没问建议就不说教；和我以前说过的事有关就指出来；说话自然、简短。</code></pre><button class="copy">复制</button></div>
+
+<h2 id="memory">怎么让它"记得你"</h2>
+<p>本地模型不会越聊越懂你，每次都是现场翻资料。分三层做：</p>
+<ol class="steps">
+  <li><b>"关于我"那一页</b>：每次对话都会带上，有变化就自己改。</li>
+  <li><b>记忆功能</b>：跟它说"记住：……"。</li>
+  <li><b>每周总结</b>：每周日让它总结这一周，存进知识库。以后问起旧事，让它附上日期和原文，方便核对它有没有编。</li>
+</ol>
+
+<h2 id="privacy">隐私</h2>
+<ul>
+  <li>私密内容不要放进 iCloud 或 OneDrive。Windows 的"文档"文件夹默认会同步到 OneDrive，记得检查一下。</li>
+  <li>4060 开启 BitLocker 磁盘加密。</li>
+  <li>Open WebUI 的语音转文字会在硬盘上留下录音缓存。介意的话，改用手机输入法或 Mac 自带的听写。</li>
+  <li>全部装好后断网测一次，能正常聊，就说明完全在本地跑。</li>
+</ul>
+
+<h2 id="nofilter">无限制版（abliterated）</h2>
+<ul>
+  <li>先用原版。聊私事、聊情绪，原版基本不会拒绝。</li>
+  <li>如果原版反复拒绝，再换同一个底模、同一档量化的消融版，只从 huihui-ai、mlabonne 这类知名上传者那里下载。</li>
+  <li>代价是效果会变差一点，也更容易顺着你说，情绪差的时候可能跟着你一起往偏激的方向走。千问4 刚开源几天，等一两周、有人评测过再用。</li>
+</ul>
+
+<h2 id="check">装完用三件真事验收</h2>
+<ol class="steps">
+  <li>用手机语音输入一分钟的话，发给它。</li>
+  <li>发一张截图，让它讲讲图里是什么。</li>
+  <li>第二天问它前一天聊过的一件事，看它能不能说对、给出原文。</li>
+</ol>
+
+<h2 id="fix">遇到问题</h2>
+<table class="stack">
+  <thead><tr><th>现象</th><th>处理</th></tr></thead>
+  <tbody>
+    <tr><td>Strata 跑不起来或很慢</td><td>换 LM Studio + IQ2_XXS</td></tr>
+    <tr><td>显存不够（out of memory）</td><td>降低上下文；LM Studio 里多放一些专家到 CPU</td></tr>
+    <tr><td>电脑卡死、内存 95% 以上</td><td>关掉其他程序；对话缓存设成 2；换更小的档</td></tr>
+    <tr><td>回答前要"思考"很久</td><td>关掉深度思考</td></tr>
+    <tr><td>一直重复同一句话</td><td>采样参数恢复成官方推荐值</td></tr>
+    <tr><td>手机连不上</td><td>确认连的是同一个 WiFi；Windows 防火墙放行 8080 端口</td></tr>
+  </tbody>
+</table>
+
+<h3>MacBook M4 16G 能跑吗</h3>
+<p>Strata 支持 Mac，但 16G 的 Mac 要从 SSD 一点点读模型，会慢很多。Mac 更适合连到 4060 上用。出门需要离线的话，在 Mac 上用 LM Studio 跑一个 8~9B 的小模型应急。</p>
+
+</div></main>
+
+<footer class="band foot"><div class="wrap">
+  参考：<a href="https://github.com/wiseaser/qwen4-35b-on-8gb-vram-80toks">wiseaser 的 8G 显存实测仓库</a> · <a href="https://github.com/Niko1221/Strata">Strata</a> · <a href="https://unsloth.ai/docs/models/qwen4">Unsloth Qwen4 指南</a> · <a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF">Unsloth GGUF</a>
+</div></footer>
+
+<script>
+{
+const s=document.getElementById('diag');
+const box=(x,y,w,h,t1,t2,fill,ink)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${fill}" stroke="#04140c" stroke-width="2"/><text x="${x+w/2}" y="${y+h/2-(t2?4:-6)}" text-anchor="middle" font-family="Space Grotesk,Inter,sans-serif" font-size="17" font-weight="700" fill="${ink}">${t1}</text>${t2?`<text x="${x+w/2}" y="${y+h/2+18}" text-anchor="middle" font-family="Inter,sans-serif" font-size="13" fill="${ink}">${t2}</text>`:''}`;
+const draw=()=>{
+  const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const hw=Math.min(W*0.62,300),hx=(W-hw)/2,hy=16,hh=Math.min(H*0.52,170);
+  const narrow=W<380;
+  const inner=`<rect x="${hx}" y="${hy}" width="${hw}" height="${hh}" rx="16" fill="#04140c"/>
+  <text x="${hx+16}" y="${hy+28}" font-family="Space Grotesk,Inter,sans-serif" font-size="15" font-weight="700" fill="#eafaf2">4060 笔记本 · 完全本地</text>
+  ${box(hx+14,hy+44,hw/2-21,hh-60,'Strata','Qwen4 模型','#00a862','#04140c')}
+  ${box(hx+hw/2+7,hy+44,hw/2-21,hh-60,'Open WebUI',narrow?'':'聊天界面','#eafaf2','#04140c')}`;
+  const by=hy+hh+40,bw=Math.min(W*0.36,150),bh=Math.max(46,H-by-14);
+  const lx=W/2-bw-14,rx=W/2+14;
+  const lines=`<path d="M${W/2-60} ${hy+hh} L${lx+bw/2} ${by}" stroke="#04140c" stroke-width="2" stroke-dasharray="6 5" fill="none"/><path d="M${W/2+60} ${hy+hh} L${rx+bw/2} ${by}" stroke="#04140c" stroke-width="2" stroke-dasharray="6 5" fill="none"/>`;
+  s.innerHTML=inner+lines+box(lx,by,bw,bh,'MacBook',narrow?'':'可选','#ffffff','#04140c')+box(rx,by,bw,bh,'手机',narrow?'':'可选','#ffffff','#04140c');
+};
+const ro=new ResizeObserver(draw);ro.observe(s);
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{
+  const t=b.previousElementSibling.textContent;
+  try{await navigator.clipboard.writeText(t);b.textContent='已复制'}catch(e){b.textContent='请手动选中复制'}
+  setTimeout(()=>b.textContent='复制',1600);
+}));
+}
+</script>
+</body>
+</html>
