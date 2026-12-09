@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sizing 闪卡</title>
+<meta name="claude:search" content="A flashcard deck for practising market sizing (Fermi estimation) questions in consulting case interviews. Flip index cards covering a six-step answer method, anchor numbers for China, ways to estimate unknown data, handling interviewer pushback, and practice questions with space to write your own attempt. Looks like ruled index cards on a cobalt desk, with progress tracking.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Noto+Sans+SC:wght@400;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool, calm and focused, night-before-interview
+   IDEA a stack of ruled index cards on a desk, the kind you flip through before a case interview
+   PICTURE the current card, large and centred, red header rule and blue lines, flipping to its back
+   COLOUR cobalt desk ground, white card, red rule accent, green for "got it"
+   TYPE Archivo 800 for titles + Noto Sans SC body, JetBrains Mono for the sums
+   LAYOUT title and deck tabs on top, card centred, grade buttons under it; stacks on phone */
+:root{color-scheme:light dark;--desk:light-dark(#1d3fc4,#0b1440);--desk2:light-dark(#1735a8,#091033);--card:light-dark(#ffffff,#f3f1ea);--cink:#1b1d26;--line:#c9d7f2;--rule:#e2373f;--ok:#12a05c;--soft:#e9eefc;--on:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--desk);color:var(--on);font:16px/1.6 "Noto Sans SC","PingFang SC",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,16px) 48px}
+h1{font:800 clamp(30px,5vw,46px)/1.05 Archivo,"Noto Sans SC",sans-serif;letter-spacing:-.02em;margin:0}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:20px}
+.meter{flex:1 1 220px;max-width:320px}
+.meter .bar{height:10px;border-radius:5px;background:var(--desk2);overflow:hidden}
+.meter .fill{height:100%;background:var(--ok);width:0;transition:width .3s}
+.meter p{margin:6px 0 0;font-size:14px;opacity:.9}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.tabs button,.tools button,.grade button{font:inherit;font-size:15px;min-height:44px;border-radius:10px;cursor:pointer;border:2px solid transparent}
+.tabs button{background:var(--desk2);color:var(--on);padding:0 14px}
+.tabs button[aria-pressed=true]{background:var(--on);color:var(--desk);font-weight:700}
+button:focus-visible,textarea:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.stage{perspective:1600px}
+.card{position:relative;width:100%;min-height:380px;cursor:pointer;transform-style:preserve-3d;transition:transform .45s}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;background:var(--card);color:var(--cink);border-radius:6px;box-shadow:0 10px 0 var(--desk2);padding:22px clamp(18px,4vw,40px) 26px;background-image:linear-gradient(var(--card) 0 64px,transparent 64px),repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px);overflow:auto}
+.face::before{content:"";position:absolute;left:0;right:0;top:63px;height:2px;background:var(--rule)}
+.back{transform:rotateY(180deg)}
+.tag{font-size:13px;color:#5a6178;display:flex;justify-content:space-between;gap:12px;height:28px}
+.q{font:700 clamp(22px,3.4vw,30px)/1.3 "Noto Sans SC",sans-serif;margin:28px 0 0;text-wrap:balance}
+.hint{margin-top:14px;color:#5a6178;font-size:15px}
+.ans{margin-top:22px;line-height:32px;font-size:16.5px}
+.ans p{margin:0 0 0}
+.ans b{color:#c4232b}
+.en{font-style:italic;color:#24408f}
+.math{font:500 15px/32px "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#1d3fc4}
+.big{font:800 clamp(34px,6vw,56px)/1.1 Archivo,sans-serif;color:var(--rule);margin:18px 0 4px;letter-spacing:-.02em}
+.tap{position:absolute;right:20px;bottom:12px;font-size:13px;color:#8a90a3}
+.grade{display:flex;gap:10px;margin-top:26px}
+.grade button{flex:1;font-weight:700}
+.again{background:transparent;color:var(--on);border-color:var(--on)!important}
+.got{background:var(--ok);color:#fff}
+.tools{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:14px;font-size:14px}
+.tools button{background:transparent;color:var(--on);border-color:color-mix(in srgb,var(--on) 40%,transparent);padding:0 14px}
+.tools .nav{display:flex;gap:8px}
+.try{margin-top:22px;background:var(--desk2);border-radius:10px;padding:16px}
+.try label{display:block;font-weight:700;margin-bottom:8px}
+.try textarea{width:100%;min-height:120px;font:16px/1.6 inherit;font-family:inherit;border-radius:8px;border:2px solid transparent;padding:10px 12px;background:var(--card);color:var(--cink);resize:vertical}
+.try p{margin:8px 0 0;font-size:13px;opacity:.85}
+.done{text-align:center;padding:40px 10px}
+@media(max-width:600px){.card{min-height:460px}.q{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Sizing 闪卡</h1>
+    <div class="meter"><div class="bar"><div class="fill" id="fill"></div></div><p id="count">0 / 0 记住了</p></div>
+  </div>
+  <div class="tabs" id="tabs" role="group" aria-label="卡组"></div>
+  <div class="stage"><div class="card" id="card" tabindex="0" role="button" aria-label="翻面">
+    <div class="face front" id="front"></div>
+    <div class="face back" id="back"></div>
+  </div></div>
+  <div class="grade">
+    <button class="again" id="again">再看一遍</button>
+    <button class="got" id="got">记住了</button>
+  </div>
+  <div class="tools">
+    <div class="nav"><button id="prev" aria-label="上一张">← 上一张</button><button id="next" aria-label="下一张">下一张 →</button></div>
+    <div class="nav"><button id="shuf">打乱</button><button id="reset">清空进度</button></div>
+  </div>
+  <div class="try" id="tryBox" hidden>
+    <label for="tryText">我的尝试</label>
+    <textarea id="tryText" placeholder="先自己写：澄清什么、怎么拆、每个数取多少、为什么、最后 so-what"></textarea>
+    <p>写完再翻面对照。只存在这台设备的浏览器里。</p>
+  </div>
+</div>
+<script>
+{
+const D=[
+ {d:"方法",q:"Sizing 回答的 6 步顺序是？",a:`<p><b>1 澄清范围</b> → <b>2 报框架</b> → <b>3 给假设</b> → <b>4 边算边念</b> → <b>5 Sanity check</b> → <b>6 So-what</b></p><p>先澄清、再报框架、最后才算。顺序不要乱。</p>`},
+ {d:"方法",q:"第 1 步：澄清范围，要问清哪几件事？",a:`<p>年度还是存量？金额还是数量？地域？算不算商用/B2B？</p><p class="en">"Before I start, let me clarify the scope. Are we looking at annual retail value in RMB, or units? I'll exclude commercial users. Does that sound right?"</p>`},
+ {d:"方法",q:"第 2 步：报框架时怎么说？",a:`<p>先讲公式，不算数。</p><p class="en">"I'll take a top-down approach: urban households × penetration = installed base, × replacements per year, × average price."</p><p>耗材类：<b>存量 × 频率 × 单价</b>，不按新机销量算。</p>`},
+ {d:"方法",q:"第 3 步：给假设，关键句式？",a:`<p>每个数字都配一句 because。</p><p class="en">"I'll assume 30%, because tier-1 cities are higher and lower tiers are lower."</p><p>不要说 "I think it's maybe…"</p>`},
+ {d:"方法",q:"第 4 步：口算小技巧？",a:`<p><b>先算数量级，再处理系数。</b></p><div class="math">1 亿 × 120 = 120 亿
+× 1.26 ≈ 150 亿</div><p>单位一直写在数字后面，亿/万不要混。</p>`},
+ {d:"方法",q:"第 5 步：Sanity check 怎么做？",a:`<p>换一个角度看合不合理：每户、每台、每辆车，或者跟一个已知市场比。</p><p class="en">"That's about RMB 144 per purifier-owning household per year — roughly one cartridge, which feels reasonable."</p>`},
+ {d:"方法",q:"第 6 步：So-what 要讲什么？",a:`<p>① 最敏感的假设是哪个 ② 对客户的决策意味着什么。</p><p class="en">"The most sensitive assumption is replacement frequency. Pushing it from 1.2 to 1.5 grows the market ~25% without selling a single new purifier."</p>`},
+ {d:"方法",q:"这个面试到底在考什么？",a:`<p>不是答案准不准，而是<b>你像不像一个能一起干活的同事</b>：澄清需求、拆解清晰、假设有理、口算不错、被质疑能调整、最后给建议。</p><p>源头是费米估算；咨询顾问做尽调、进入新市场时，经常没有现成数据，只能这样推。</p>`},
+ {d:"锚点数字",q:"中国人口？",a:`<div class="big">14 亿</div>`},
+ {d:"锚点数字",q:"中国家庭户数？",a:`<div class="big">约 5 亿</div><p>14 亿 ÷ 每户约 2.8 人</p>`},
+ {d:"锚点数字",q:"城镇化率 / 城镇人口？",a:`<div class="big">约 2/3</div><p>约 9.5 亿城镇人口；城镇家庭约 3.5 亿</p>`},
+ {d:"锚点数字",q:"人均寿命？每岁大约多少人？",a:`<div class="big">约 80 岁</div><p>14 亿 ÷ 80 ≈ 每岁约 1,800 万（年轻人群少一些）</p>`},
+ {d:"锚点数字",q:"每年出生人口（近几年）？",a:`<div class="big">约 900 万</div>`},
+ {d:"锚点数字",q:"汽车保有量？",a:`<div class="big">约 3.5 亿辆</div>`},
+ {d:"锚点数字",q:"每年新车销量？",a:`<div class="big">约 3,000 万辆</div><p>其中乘用车约 2,500–2,700 万</p>`},
+ {d:"锚点数字",q:"人均年可支配收入？",a:`<div class="big">约 4 万元</div><p>城镇约 5 万</p>`},
+ {d:"锚点数字",q:"上海人口 / 户数？",a:`<div class="big">2,500 万</div><p>约 1,000 万户</p>`},
+ {d:"锚点数字",q:"一年有多少周、多少工作日？",a:`<div class="big">≈ 50 周</div><p>工作日约 250 天</p>`},
+ {d:"没数据怎么办",q:"不知道的比例（如渗透率），怎么推？",a:`<p><b>拆成两组再加权。</b></p><div class="math">一二线 30% 家庭 × 50%
+其他 70% 家庭 × 20%
+= 15% + 14% ≈ 30%</div><p>同样是猜，但有推理过程，面试官就能跟你讨论。</p>`},
+ {d:"没数据怎么办",q:"价格、频率这种数从哪来？",a:`<p><b>自己的生活经验</b>，完全合法。</p><p class="en">"From what I see on JD, original cartridges cost ~200 and third-party ~50, so I'll use 120."</p>`},
+ {d:"没数据怎么办",q:"完全没头绪时怎么办？",a:`<p><b>问面试官</b>，不扣分。</p><p class="en">"Do you have a figure for penetration? If not, I'll assume 30% and we can adjust later."</p><p>唯一要避免：卡住不说话，或说 "I have no idea"。</p>`},
+ {d:"被追问",q:"面试官：What if penetration is only 20%?",a:`<p><b>只动变化的那一项，按比例缩放</b>，不从头重算。</p><div class="math">20 / 30 = 2/3
+150 亿 × 2/3 ≈ 100 亿</div><p class="en">"Then the market is about RMB 10bn. The conclusion doesn't change — frequency is still the lever."</p>`},
+ {d:"被追问",q:"面试官：What if people replace 1.5 times a year?",a:`<div class="math">1.5 / 1.2 = 1.25
+150 亿 × 1.25 ≈ 190 亿</div><p>算完一定补一句：结论变不变。</p>`},
+ {d:"被追问",q:"面试官说你的数偏了，怎么接？",a:`<p>先认，再调，再说影响。</p><p class="en">"Good point — let me adjust that. With X instead, the market becomes Y, and the key driver is still Z."</p><p>能快速调整本身就是加分项。</p>`},
+ {d:"练习题",t:1,q:"估算 urban China 家用净水器替换滤芯的年市场规模。",hint:"先在下面写你的尝试，再翻面。",a:`<div class="math">5.15 亿户 × 68% ≈ 3.5 亿城镇家庭
+× 30% 渗透 ≈ 1.05 亿台
+× 1.2 根/年 ≈ 1.26 亿根
+× 120 元 ≈ 150 亿元/年</div><p>Check：每台每年约 144 元。最敏感：换芯频率。</p>`},
+ {d:"练习题",t:1,q:"中国一年卖出多少台新净水器？",hint:"提示：存量 ÷ 寿命 + 新增用户。",a:`<div class="math">存量约 1 亿台 ÷ 寿命约 7 年 ≈ 1,500 万（换新）
++ 新增家庭用户 约 500 万
+≈ 2,000 万台/年</div><p>思路比数字重要：从存量和寿命倒推。</p>`},
+ {d:"练习题",t:1,q:"估算中国 OEM 乘用车安全气囊用塑料/织物的年需求。",hint:"往年有考生遇到过类似题。拆法：新车 × 每车气囊数 × 每个用料。",a:`<div class="math">乘用车新车 约 2,600 万辆/年
+× 每车约 6 个气囊（主副驾 2 + 侧 2 + 侧帘 2）
+≈ 1.6 亿个气囊/年
+× 每个平均用料（主驾小、副驾和侧帘大）</div><p>先澄清：只算新车还是含维修更换？算重量还是金额？Check：每车用料合不合理。</p>`},
+ {d:"练习题",t:1,q:"估算上海家庭付费深度清洁服务的年 GMV。",hint:"先澄清：GMV 还是平台收入？算不算长期保姆？",a:`<div class="math">1,000 万户 × 20% 用过 = 200 万户
+× 6 次/年 = 1,200 万单
+× 180 元 ≈ 21.6 亿元 GMV</div><p>若问平台收入：再乘 take rate（如 15% ≈ 3.2 亿）。</p>`}
+];
+const K="sizing-cards-v1";
+let S={};try{S=JSON.parse(localStorage.getItem(K)||"{}")}catch(e){}
+S.known=S.known||{};S.notes=S.notes||{};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+D.forEach((c,i)=>c.id="c"+i);
+const decks=["全部",...new Set(D.map(c=>c.d))];
+let deck=S.deck||"全部",order=[],pos=0;
+const $=id=>document.getElementById(id);
+const card=$("card");
+function build(){order=D.filter(c=>deck==="全部"||c.d===deck);pos=Math.min(S.pos||0,Math.max(order.length-1,0));S.pos=0}
+function tabs(){$("tabs").innerHTML=decks.map(d=>`<button aria-pressed="${d===deck}" data-d="${d}">${d}</button>`).join("")}
+function meter(){const n=order.filter(c=>S.known[c.id]).length;$("fill").style.width=(order.length?n/order.length*100:0)+"%";$("count").textContent=`${n} / ${order.length} 记住了`}
+function show(){
+  card.classList.remove("flip");
+  const c=order[pos];if(!c)return;
+  const st=S.known[c.id]?"✓ 已记住":"";
+  $("front").innerHTML=`<div class="tag"><span>${c.d} · ${pos+1}/${order.length}</span><span>${st}</span></div><div class="q">${c.q}</div>${c.hint?`<div class="hint">${c.hint}</div>`:""}<span class="tap">点卡片或按空格翻面</span>`;
+  $("back").innerHTML=`<div class="tag"><span>${c.d} · 答案</span><span>${st}</span></div><div class="ans">${c.a}</div>`;
+  $("tryBox").hidden=!c.t;
+  if(c.t)$("tryText").value=S.notes[c.id]||"";
+  meter();
+}
+const flip=()=>card.classList.toggle("flip");
+const go=d=>{pos=(pos+d+order.length)%order.length;show()};
+function grade(k){const c=order[pos];if(k)S.known[c.id]=1;else delete S.known[c.id];save();go(1)}
+card.addEventListener("click",flip);
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;deck=b.dataset.d;S.deck=deck;save();build();pos=0;tabs();show()});
+$("got").onclick=()=>grade(1);
+$("again").onclick=()=>grade(0);
+$("prev").onclick=()=>go(-1);
+$("next").onclick=()=>go(1);
+$("shuf").onclick=()=>{for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}pos=0;show()};
+$("reset").onclick=()=>{S.known={};save();show()};
+$("tryText").addEventListener("input",e=>{S.notes[order[pos].id]=e.target.value;save()});
+document.addEventListener("keydown",e=>{if(e.target.tagName==="TEXTAREA")return;if(e.key===" "||e.key==="Enter"){e.preventDefault();flip()}else if(e.key==="ArrowRight")go(1);else if(e.key==="ArrowLeft")go(-1)});
+build();tabs();show();
+}
+</script>
+</body>
+</html>
