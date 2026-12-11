@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本地 AI 短片通告单</title>
+<meta name="robots" content="noindex">
+<style>
+/* VOICE work: a production document an agent and Max both follow
+   IDEA a film call sheet (通告单): stations, who is on set, red stop marks
+   PICTURE memory lane: which model holds the 16GB RAM at each stage, stops pinned in red
+   COLOUR white paper, black ink, signal red for stops; blue Qwen, ink ComfyUI, violet TTS
+   TYPE Archivo wide 800 for numerals + Noto Sans SC
+   LAYOUT title strip, full-width lane picture, then brief, stages, prompts, commands, sources */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101113);--ink:light-dark(#141414,#ececec);--mut:light-dark(#5c5f66,#a3a7ae);--rule:light-dark(#d9dadd,#2c2e33);--zone:light-dark(#f3f4f6,#191b1f);--red:light-dark(#d4261c,#ff5a4f);--q:light-dark(#2747c9,#7f98ff);--c:light-dark(#141414,#e4e4e4);--t:light-dark(#7a3fc4,#b892f2);--f:light-dark(#8a8d93,#7d8188)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.num{font-family:"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;font-weight:800;letter-spacing:-.01em}
+header.band{border-bottom:3px solid var(--ink);padding-bottom:20px}
+.top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px 40px;align-items:end}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:900;text-wrap:balance}
+.lede{margin:0;max-width:62ch}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid var(--rule)}
+.facts div{padding:10px 0;border-bottom:1px solid var(--rule)}
+.facts b{display:block;font-size:22px;line-height:1.2}
+.facts span{color:var(--mut);font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+nav .scroll{display:flex;gap:4px;padding:6px max(5vw,16px)}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:6px;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--zone);outline:none}
+.scroll{overflow-x:auto}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:0 0 6px;font-weight:900;letter-spacing:-.01em}
+h3{font-size:19px;margin:0 0 6px}
+.sub{color:var(--mut);margin:0 0 20px;max-width:70ch}
+.lane{display:grid;grid-template-columns:110px repeat(9,minmax(0,1fr));border-top:2px solid var(--ink);margin-top:20px}
+.lane>div{border-bottom:1px solid var(--rule);padding:8px 6px;font-size:14px}
+.lane .h{font-weight:700}
+.lane .st{border-left:1px solid var(--rule)}
+.lane .st .n{font-size:28px;line-height:1}
+.lane .lab{color:var(--mut);font-size:13px;align-self:center}
+.bar{height:30px;border-radius:4px;color:#fff;font-size:13px;display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
+.q{background:var(--q)}.c{background:var(--c);color:var(--bg)}.t{background:var(--t)}.f{background:var(--f)}
+.ram{position:relative;padding:8px 0!important}
+.stop{color:var(--red);font-weight:700;font-size:13px;line-height:1.35}
+.stop::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:5px;vertical-align:1px}
+.tm{font-size:13px;color:var(--mut)}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:14px;color:var(--mut)}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.zone{background:var(--zone)}
+.copyrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:6px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.primary{background:var(--ink);color:var(--bg)}
+button:hover{background:var(--zone)}button.primary:hover{opacity:.88;background:var(--ink)}
+button:focus-visible{outline:3px solid var(--q);outline-offset:2px}
+.ok{color:var(--q);font-size:14px}
+pre{margin:0;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;font:13.5px/1.6 ui-monospace,"SFMono-Regular",Consolas,"Microsoft YaHei",monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:520px;overflow:auto}
+.card{border-top:2px solid var(--ink);padding-top:14px;margin-top:28px}
+.cardhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:baseline;margin-bottom:10px}
+.cardhead p{margin:0;color:var(--mut);font-size:15px;max-width:70ch}
+.tag{font-size:13px;border:1px solid var(--rule);border-radius:99px;padding:2px 10px;color:var(--mut);white-space:nowrap}
+.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 32px}
+.sg{border-top:1px solid var(--rule);padding:16px 0;display:grid;grid-template-columns:58px minmax(0,1fr);gap:4px 12px}
+.sg .num{font-size:34px;line-height:1}
+.sg p{margin:4px 0 0;font-size:15px}
+.sg .stop{display:block;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:700;border-bottom:2px solid var(--ink)}
+td.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 40px}
+ul.tight{margin:6px 0 0;padding-left:20px}
+ul.tight li{margin:3px 0}
+a{color:var(--q)}
+.small{font-size:14px;color:var(--mut)}
+footer{border-top:3px solid var(--ink)}
+@media(max-width:900px){.top,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.lane{grid-template-columns:minmax(0,1fr)}.lane>.h,.lane>.lab,.lane>.ram,.lane>.tmr{display:none}.lane .st{border-left:0;display:grid;grid-template-columns:48px minmax(0,1fr);gap:2px 10px}.lane .st .n{grid-row:span 3}.lane .st .m{display:block!important}}
+.lane .st .m{display:none;font-size:13px;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);flex:none}}
+@media(prefers-reduced-motion:no-preference){.flash{animation:fl .9s ease}@keyframes fl{from{background:color-mix(in srgb,var(--q) 18%,transparent)}to{background:transparent}}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap top">
+  <div>
+   <h1>本地 AI 短片通告单</h1>
+   <p class="lede">在 Windows 笔记本上，交给一个 Agent 全本地做完一部 1 分钟竖屏短片：剧本、镜头表、关键帧、MiniMax H3 视频、中文配音、字幕合成。下面是给 Agent 的任务书、每一步的停点，以及全部提示词。练手用，规格按邯郸和氏璧奖。</p>
+  </div>
+  <div class="facts">
+   <div><b class="num">8GB / 16GB</b><span>4060 Laptop 显存 / 单通道内存</span></div>
+   <div><b class="num">720×1280</b><span>成片竖屏，60–90 秒，烧中文字幕</span></div>
+   <div><b class="num">≈40GB</b><span>要下载的模型和环境</span></div>
+   <div><b class="num">≈10 分钟</b><span>H3 每条 480×864、约 6.6 秒的镜头</span></div>
+  </div>
+ </div>
+</header>
+<nav><div class="scroll">
+ <a href="#lane">流水线</a><a href="#agent">Agent 任务书</a><a href="#stages">分阶段</a><a href="#prompts">提示词</a><a href="#h3">H3 写法</a><a href="#commands">命令</a><a href="#stop">停点</a><a href="#sources">来源</a>
+</div></nav>
+
+<section class="band" id="lane"><div class="wrap">
+ <h2>16GB 内存同一时间只给一个模型</h2>
+ <p class="sub">内存是这台机器最紧的地方：Qwen4、ComfyUI、IndexTTS 轮流上场，开下一个前关掉上一个。红点处 Agent 必须停下等你回话。</p>
+ <div class="lane" id="laneGrid"></div>
+ <div class="key"><span><i class="q"></i>Qwen4-35B-A3B</span><span><i class="c"></i>ComfyUI（SDXL / H3）</span><span><i class="t"></i>IndexTTS-2</span><span><i class="f"></i>ffmpeg，几乎不占内存</span><span class="stop">等 Max 回话</span></div>
+ <p class="small">耗时是按社区实测推的估计，Agent 第一次跑完会写进 log 换成真实数字。关键帧耗时未查到实测。</p>
+</div></section>
+
+<section class="band zone" id="agent"><div class="wrap">
+ <h2>先把这份任务书整段发给 Agent</h2>
+ <p class="sub">Agent 能联网的话，只要对它说一句：先读 https://maxxam.xyz/aigc/agent.md 再照做。那是任务书、全部提示词和命令的纯文本版。不能联网就点「复制全部」粘给它。</p>
+ <div class="copyrow"><button class="primary" data-copytext="先读 https://maxxam.xyz/aigc/agent.md ，那是这次任务的完整任务书、提示词和命令。从阶段 0 开始照做，遇到任务书里写的停点就停下来问我。" id="b-one">复制给 Agent 的一句话</button><a href="agent.md">打开 agent.md</a></div>
+ <div class="copyrow"><button class="primary" data-copy="brief" id="b-brief">复制任务书</button><button data-copyall id="b-all">复制全部（任务书 + 提示词 + 命令）</button><span class="ok" aria-live="polite"></span></div>
+ <pre data-src="brief"></pre>
+</div></section>
+
+<section class="band" id="stages"><div class="wrap">
+ <h2>九个阶段，每段都能单独停</h2>
+ <p class="sub">第 0 段只查不装，把要下载、要改的东西一次性列给你批；批过的不再重复问。</p>
+ <div class="stages" id="stageList"></div>
+</div></section>
+
+<section class="band zone" id="prompts"><div class="wrap">
+ <h2>提示词：Qwen 一次只做一件事</h2>
+ <p class="sub">Qwen4 在这台机器上只能开 4K–8K 上下文，长对话里还会丢掉 JSON 格式。所以每个提示词都是单轮、独立的调用：关掉思考，用 JSON schema 约束输出，镜头的提示词一镜一调。</p>
+ <div id="promptList"></div>
+</div></section>
+
+<section class="band" id="h3"><div class="wrap two">
+ <div>
+  <h2>H3 提示词的六条规矩</h2>
+  <p class="sub">出自 MiniMax 官方写作指南和 Comfy 的 H3 提示词页。</p>
+  <ul class="tight">
+   <li><b>画面写英文。</b>中文对白写在镜头表里交给 IndexTTS；这套 8GB 工作流不出声。</li>
+   <li><b>三个字段，顺序固定：</b>integrated_multimodal_description、overall_soundscape、non_diegetic_music。不要的写 N/A，不要留空。</li>
+   <li><b>首尾帧模式第一行是对齐句</b>，秒数 = 帧数 ÷ 24，保留两位：90 帧 3.75，124 帧 5.17，158 帧 6.58。</li>
+   <li><b>写两帧之间的运动</b>，不要把两张图各描述一遍；结尾落到第二张图的姿势和构图。</li>
+   <li><b>运镜写成英文句子</b>，例如 The camera pushes in with small amplitude at slow speed。幅度只有 small / large，速度只有 slow / fast；没有 [推进] 这种方括号指令。</li>
+   <li><b>不写负面提示词。</b>H3 以 cfg 1 运行，没有负面分支，写了反而会把那些东西引进画面。</li>
+  </ul>
+ </div>
+ <div>
+  <h3>运镜词表</h3>
+  <table><thead><tr><th>英文</th><th>意思</th></tr></thead><tbody id="camTable"></tbody></table>
+ </div>
+</div></section>
+
+<section class="band zone" id="commands"><div class="wrap">
+ <h2>命令：照抄即可</h2>
+ <p class="sub">PowerShell 和 ffmpeg 命令。路径按 D:\aigc-film 写，Agent 按实际情况替换。</p>
+ <div id="cmdList"></div>
+</div></section>
+
+<section class="band" id="stop"><div class="wrap two">
+ <div>
+  <h2>这些事 Agent 必须停下问你</h2>
+  <ul class="tight">
+   <li>下载或安装任何东西（第 0 段的审批单一次性批完）</li>
+   <li>改页面文件，以及重启电脑</li>
+   <li>登录、注册、付款，发布或上传到任何网站</li>
+   <li>删除工作目录以外的文件</li>
+   <li>剧本题材，以及剧本定稿</li>
+   <li>配音的参考声音：只用你本人同意录的或有授权的样本，不克隆任何人</li>
+   <li>同一个报错换了两种办法还没解决</li>
+  </ul>
+ </div>
+ <div>
+  <h2>交片前核对</h2>
+  <ul class="tight">
+   <li>ffprobe 读回 720×1280、24fps、60–90 秒、有音轨</li>
+   <li>中文字幕已烧进画面，没有方框乱码</li>
+   <li>片尾写明「本片由 AI 生成」及所用模型：H3 许可证要求公开内容标注机器生成</li>
+   <li>真投和氏璧：截止日一说 12 月 27 日、一说 28 日，按 27 日算；还要发视频号并带话题，这一步由你本人做</li>
+   <li>log.md 里有每阶段耗时，下次能直接估工</li>
+  </ul>
+ </div>
+</div></section>
+
+<footer class="band" id="sources"><div class="wrap">
+ <h2>来源</h2>
+ <p class="sub">2026-12-11 联网核对。Grok Build 调研，Claude 抽查链接、工作流 JSON（18 个节点、4 个加载器文件名）和 H3 提示词指南。</p>
+ <ul class="tight" id="srcList"></ul>
+</div></footer>
+
+<script type="text/plain" id="brief"># 任务：在这台 Windows 笔记本上，全本地做一部 1 分钟 AI 短片（练手，按和氏璧奖规格）
+
+你是在 Max 的 Windows 笔记本上运行的 AI Agent。目标：把下面整条流水线在本机跑通，交出一部符合参赛规格的成片，并记下每一步的真实耗时。这是练手：不报名、不发布、不上传。
+
+## 机器
+- RTX 4060 Laptop 8GB 显存；16GB 单通道 DDR5（最紧的就是内存）；AMD 780M 核显
+- 本地已装 Qwen4-35B-A3B 量化版。量化档、运行方式（Ollama / LM Studio / llama.cpp）、能不能看图都未知，第 0 阶段查清
+
+## 成片规格（和氏璧奖 AIGC 短视频，以组委会章程为准）
+- 竖屏 9:16，720×1280，H.264 MP4，24fps
+- 60–90 秒（规则下限 1 分钟、上限 3 分钟）
+- 中文配音，中文字幕烧进画面
+- 片尾写「本片由 AI 生成」和所用模型（MiniMax H3 许可证要求公开内容标注机器生成）
+
+## 规矩
+1. 所有文件放在 D:\aigc-film\（没有 D 盘就用 C:\aigc-film\）。不要放进 OneDrive、桌面、文档。子目录：refs\ frames\ clips\ audio\ final\。
+2. 同一时间只让一个大模型占内存：Qwen、ComfyUI、IndexTTS 轮流开，开下一个前完全关掉上一个。
+3. 每一步记进 D:\aigc-film\log.md：做了什么、命令、开始和结束时间、耗时、内存峰值、产出路径、遇到的问题。
+4. 下面这些必须停下问 Max，等他明确回答：
+   - 下载或安装任何东西（第 0 阶段把清单一次性给他批，批过的不再问）
+   - 改系统设置（页面文件）和重启
+   - 登录、注册、付款，发布或上传到任何网站
+   - 删除工作目录以外的文件
+   - 剧本题材、剧本定稿、配音的参考声音（不许克隆任何真人的声音，只用 Max 提供并确认授权的样本）
+   - 同一个报错换了 2 种办法还没解决
+5. 不编造结果。没跑成就写没跑成，降级了就写明降级。
+6. 调 Qwen 一律单轮：每次新开请求、关掉思考（reasoning_effort=off 或 enable_thinking=false；Ollama 用 "think": false）、用 JSON schema 约束输出。不要在一个长对话里连续追问，它会丢格式。
+
+## 阶段 0：体检 + 一次性审批单（只查，不装不下）
+- 查：Windows 版本；nvidia-smi（驱动、显存）；内存总量和插槽；各盘剩余空间；页面文件设置（Get-CimInstance Win32_ComputerSystem | Select AutomaticManagedPagefile；Get-CimInstance Win32_PageFileSetting）；git、python、ffmpeg 有没有装；Qwen4 怎么跑的（ollama list、LM Studio、llama-server），量化档名，有没有 mmproj 视觉文件。
+- Qwen4 小测试：① 关思考，按提示词 P2 的 schema 输出 2 镜的镜头表，看是不是合法 JSON；② 上下文从 4096 开始，试 8192 能不能稳；③ 有视觉的话给一张图让它描述。
+- 写 D:\aigc-film\00-体检与审批单.md 交给 Max：体检结果；要下载和安装的清单（名称、来源、大小、放哪），按体检结果删掉已装的；页面文件要怎么改；磁盘够不够（下载约 40GB，至少留 60GB 空闲）。然后停下等批。
+
+审批单的下载清单：
+| 项 | 来源 | 大小 | 放哪 |
+| ComfyUI（≥0.31.0） | github.com/Comfy-Org/ComfyUI | 环境约 4GB | D:\aigc-film\ComfyUI |
+| H3 DiT：minimax_h3_fl2va_pruned_w4a8_mixed.safetensors | huggingface.co/starsfriday/MiniMax-H3-w4a8 | 12.54GB | models\diffusion_models |
+| 文本编码器：qwen3vl_4b_int8_convrot.safetensors | huggingface.co/Stick9190/qwen3vl_4b_int8_convrot | 5.37GB | models\text_encoders |
+| 视频 VAE：minimax_h3_video_vae_int8_convrot.safetensors | huggingface.co/Kijai/MiniMax-H3-experimental | 3.17GB | models\vae |
+| ClipProj：mmh3-4b-ClipProj-v3-mlp.safetensors | huggingface.co/NicoLab28/ClipProj-MiniMax-H3 | 0.50GB | models\clip_projections |
+| 节点：ComfyUI-ClipProj（≥0.1.13）、ComfyUI-Spectrum-MiniMax-H3 | github.com/nicolab28/ComfyUI-ClipProj、github.com/xmarre/ComfyUI-Spectrum-MiniMax-H3 | 小 | custom_nodes |
+| 工作流：workflows\MiniMax_H3_FL2V_8GB_VRAM.json | github.com/reventadirecta/MiniMax-H3-ComfyUI-8GB-VRAM | 小 | D:\aigc-film\ |
+| SDXL：sd_xl_base_1.0.safetensors（出关键帧） | huggingface.co/stabilityai/stable-diffusion-xl-base-1.0 | 6.94GB | models\checkpoints |
+| IndexTTS-2：代码 + checkpoints_2 | github.com/index-tts/index-tts、huggingface.co/IndexTeam/IndexTTS-2 | 约 6GB，以实际为准 | D:\aigc-film\index-tts |
+| ffmpeg（没有才装） | gyan.dev 或 BtbN 的 Windows 构建 | 约 100MB | PATH |
+| Qwen4 的 mmproj 视觉文件（没有、且 Max 想用自动审片才下） | huggingface.co/unsloth/Qwen4-35B-A3B-GGUF | 以实际为准 | 和 Qwen 模型同目录 |
+不要下 H3 的音频 VAE 和 32B 文本编码器：16GB 内存装不下，这套工作流也不接音频。
+
+## 阶段 1：剧本与镜头表（Qwen4，提示词 P1、P2、P3）
+- 题材由 Max 定（他给一篇随笔，或者邯郸主题）。没定就停下问。
+- P1 出剧本，存 01-script.md，交 Max 看。他认可再往下。
+- P2 出镜头表，存 02-shots.json。用脚本校验：总时长 60–90 秒；frames 只能是 90、124、158；镜头数 10–14。不合格就重新调用 P2（新请求），最多 2 次，还不行告诉 Max。
+- P3 逐镜调用（一镜一次新请求），把 sdxl_first、sdxl_last、h3_prompt 补进 02-shots.json。
+- 关掉 Qwen。
+
+## 阶段 2：页面文件（Max 批准后）
+- 管理员 PowerShell 执行页面上的「页面文件」命令，读回确认是 False / 16384 / 32768，再请 Max 同意重启。16GB 内存不加页面文件，加载模型时会报 os error 1455。
+
+## 阶段 3：装 ComfyUI + H3（Max 批准后）
+- 照 reventadirecta 仓库的 docs/INSTALLATION.md 和 docs/MODELS.md。启动：python main.py --lowvram --fp16-vae（不要加 --cpu-vae）。
+- 导入 MiniMax_H3_FL2V_8GB_VRAM.json。核对：18 个节点；4 个加载器是上表的 4 个文件名；CLIP 类型 krea2。
+- 必改：FL2V 节点的默认 608×352、124 帧改成 480×864、158 帧。步数 20、euler、simple 保持；SigmaShift 的 12.0 / 3.0 不要动；不要上 25 步（8GB 不稳）。
+- 冒烟：随便两张 480×864 的图、步数 1，确认能出 MP4，记录耗时。
+- 如果 UNETLoader 不认识 asym_w4a8_int8：先把 ComfyUI 更新到最新再试；还不行就停下问 Max。starsfriday 的专用加载器声明不支持 Windows，不要硬装。
+
+## 阶段 4：关键帧（SDXL）
+- 用 ComfyUI 自带的 SDXL 文生图模板：768×1344，30 步，CFG 6，dpmpp_2m + karras。
+- 先出主角定妆图：用角色卡的英文外貌句出 8 张，拼成联系表交 Max 挑 1 张，存 refs\char_A.png（有第二个角色同样做）。
+- 每镜首帧：用 sdxl_first 文生图；chain_from_prev 为 true 时，直接用上一镜尾帧当首帧，不另出。
+- 每镜尾帧：用 ComfyUI 的 SDXL 图生图模板，以首帧为输入，denoise 0.45–0.6，提示词用 sdxl_last。这样两帧里的人物一致。
+- 缩成 480×864（命令见页面「关键帧缩放」），存 frames\shotNN_first.png、frames\shotNN_last.png。
+- 有视觉的话用 P4 逐镜审首尾帧，不合格重出（每镜最多 3 次）。没有视觉就把所有关键帧拼成联系表，交 Max 过目。
+
+## 阶段 5：跑镜头（H3）
+- 每镜：载入首帧和尾帧，填 h3_prompt，帧数填该镜 frames，种子写回镜头表。
+- 先只跑第 1 镜，记下耗时和内存峰值，报告 Max 预计总时长，再批量跑剩下的（可以放夜里）。
+- 显存或内存不够时按顺序退：关掉浏览器等程序；帧数 158→124→90；还不行停下问。
+- 输出存 clips\shotNN_takeK.mp4。每镜最多 3 次，在 log 里记下选了哪条、为什么。
+- 有视觉的话，每条抽首、中、尾 3 帧，用 P4 审。
+
+## 阶段 6：配音（IndexTTS-2）
+- 参考声音由 Max 提供：单人干声 wav，5–15 秒，本人同意或有授权。没有就停下问。
+- P5 把台词整理成 06-lines.json。逐句生成 audio\lineNN.wav（use_fp16=True；IndexTTS-2 用 use_emo_text=True 和 emo_text，不要加 use_qwen_emo）。
+- 用 ffprobe 量每句真实时长，写回 06-lines.json。关掉 IndexTTS。
+
+## 阶段 7：合成（ffmpeg）
+- 每镜放大到 720×1280：先 720×1296 再裁成 720×1280（命令见页面），不要直接拉伸。
+- 按镜头顺序拼接。按台词所在镜头的起点加 start_offset，把每句 wav 放上时间线，混成一条 voice.wav；可选配乐（Max 提供或无版权，音量 0.2）。
+- 用脚本按真实时间生成 subs.srt（UTF-8，规则见 P6），时间不要让 Qwen 算。
+- 最后一次编码时烧字幕，字体 Microsoft YaHei。片尾加 2 秒黑底白字：「本片由 AI 生成｜MiniMax H3 · SDXL · IndexTTS-2 · Qwen4」。
+- 输出 final\film_720x1280.mp4。
+
+## 阶段 8：交付核对
+- ffprobe 读回：720×1280、24fps、60–90 秒、有音轨。
+- 从头看一遍：字幕没有方框乱码，配音和画面对得上。
+- log.md 末尾写总结：每阶段耗时、总耗时、卡住的地方、下次能省多少时间。
+- 交给 Max：成片路径、log 路径、关键帧联系表。到此结束，不发布、不上传。
+</script>
+
+<script type="text/plain" id="p1">你是短片编剧。根据下面的素材，写一部 60–90 秒的竖屏中文剧情短片剧本。
+
+要求：
+- 只有 1–2 个角色、1–3 个场景。AI 视频很难保持多人一致，人越少越稳。
+- 每个画面只发生一件看得见的事（拿起、转身、推门、抬头），不写心理活动。
+- 对白和旁白合计不超过 8 句，每句不超过 20 个字。
+- 开头 10 秒内交代清楚这是谁、要做什么；中间一个转折；结尾一个落点。
+- 写实电影感，除非素材明显更适合别的风格。
+- 不出现真实品牌、名人或可识别的真实人物；画面里尽量不出现文字。
+
+按这个格式输出：
+1. 片名
+2. 一句话故事
+3. 角色卡：每个角色一句固定外貌，中文一句、英文一句（年龄、发型、一个显眼特征、一套衣服）。英文句以后每个镜头原样复用，例如：a woman in her thirties with a short black bob, a small mole under her left eye, and a dark wool coat
+4. 场景卡：每个场景一句，中文一句、英文一句（地点、时间、光线、主色调）
+5. 分场剧本：场次、画面、对白或旁白
+
+素材：
+（这里贴 Max 给的随笔或题材）</script>
+
+<script type="text/plain" id="p2">把下面的剧本拆成镜头表。只输出 JSON，必须符合给定的 schema。
+
+规则：
+- 10–14 个镜头，总时长 60–90 秒。
+- frames 只能是 90（3.75 秒）、124（5.17 秒）或 158（6.58 秒）。有对白的镜头时长要够把台词说完：中文按每秒 4 个字算。
+- 一个镜头只发生一件事、只有一次运镜。只有主体、地点、时间或视角真的变了才切新镜头；只是推近一点，留在同一镜头里。
+- camera 写一句英文运镜，只能用这些词：push in、pull out、zoom in、zoom out、pan left、pan right、truck left、truck right、tilt up、tilt down、pedestal up、pedestal down、arc shot、tracking shot、static shot、shake slightly。幅度只写 small 或 large，速度只写 slow 或 fast，中等就不写。例：The camera pushes in with small amplitude at slow speed.
+- chain_from_prev：这一镜是否紧接上一镜的动作，是的话会用上一镜的尾帧当这一镜的首帧。
+- start_pose 和 end_pose 用英文写这一镜开头和结尾的画面：人物位置、姿势、朝向、景别。
+- line_zh 是这一镜里要说的中文台词或旁白，没有就写空字符串。
+
+JSON schema：
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "characters", "scenes", "shots"],
+  "properties": {
+    "title": {"type": "string"},
+    "characters": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+      "required": ["id", "anchor_en"], "properties": {"id": {"type": "string"}, "anchor_en": {"type": "string"}}}},
+    "scenes": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+      "required": ["id", "scene_en"], "properties": {"id": {"type": "string"}, "scene_en": {"type": "string"}}}},
+    "shots": {"type": "array", "minItems": 10, "maxItems": 14, "items": {"type": "object", "additionalProperties": false,
+      "required": ["id", "scene", "characters", "frames", "size", "camera", "action_zh", "start_pose", "end_pose", "chain_from_prev", "line_zh", "speaker", "emotion_zh"],
+      "properties": {
+        "id": {"type": "integer"},
+        "scene": {"type": "string"},
+        "characters": {"type": "array", "items": {"type": "string"}},
+        "frames": {"type": "integer", "enum": [90, 124, 158]},
+        "size": {"type": "string", "enum": ["wide", "medium", "close-up", "extreme close-up"]},
+        "camera": {"type": "string"},
+        "action_zh": {"type": "string"},
+        "start_pose": {"type": "string"},
+        "end_pose": {"type": "string"},
+        "chain_from_prev": {"type": "boolean"},
+        "line_zh": {"type": "string"},
+        "speaker": {"type": "string"},
+        "emotion_zh": {"type": "string"}
+      }}}
+  }
+}
+
+剧本：
+（这里贴 01-script.md 的全文）</script>
+
+<script type="text/plain" id="p3">你为一个镜头写三段英文提示词。只输出 JSON：{"sdxl_first": "...", "sdxl_last": "...", "h3_prompt": "..."}
+
+输入（Agent 从 02-shots.json 填进来）：
+- 角色外貌句（原样复用，不许改词）：{anchor_en}
+- 场景句：{scene_en}
+- 景别：{size}
+- 开头画面：{start_pose}
+- 结尾画面：{end_pose}
+- 运镜：{camera}
+- 动作（中文）：{action_zh}
+- 秒数：{seconds}（90 帧写 3.75，124 帧写 5.17，158 帧写 6.58）
+
+sdxl_first 和 sdxl_last（给 SDXL 出首帧和尾帧）：
+- 英文短语，用逗号分隔，顺序是：景别，角色外貌句原文，姿势和动作，场景，光线，风格。
+- 风格固定结尾：cinematic film still, 35mm, natural light, shallow depth of field, vertical composition
+- sdxl_last 只改姿势和构图，其余和 sdxl_first 一字不差。
+
+h3_prompt（给 MiniMax H3，首尾帧模式）。严格按下面的模板填，三个字段都要有：
+
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the {seconds}-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] Live-action, cinematic, {anchor_en} begins in the position and framing established by Picture 1, {scene_en}. {camera} {一到两句写两帧之间发生的动作，具体到身体部位和道具}, ending in the pose, spacing, and framing established by Picture 2.
+
+overall_soundscape: N/A
+
+non_diegetic_music: N/A
+
+规则：
+- 全部写英文。不要写对白，不要写 <d> 标签。
+- 不要写任何否定或「不要出现什么」。只写要出现的东西。
+- 写两帧之间的运动过程，不要把两张图分别描述一遍。
+- 运镜就用输入里的那一句，不要另加。
+- 画面里不要出现文字。</script>
+
+<script type="text/plain" id="p4">你是短片审片员。给你一张图（或同一镜头的首、中、尾 3 帧），以及这一镜的镜头表条目。判断能不能用。只输出 JSON。
+
+镜头表条目：
+（这里贴这一镜的 JSON）
+
+输出：
+{
+  "pass": true 或 false,
+  "anchor_match": 1-5,     // 人物外貌是否符合外貌句：发型、显眼特征、衣服
+  "action_match": 1-5,     // 动作和姿势是否符合 start_pose / end_pose
+  "framing": 1-5,          // 景别和构图是否符合 size
+  "artifacts": 1-5,        // 5 = 没有崩坏；手指、脸部扭曲、穿模、闪烁要扣分
+  "issues": ["具体问题，一条一句"],
+  "fix": "下次重出要怎么改，一句话，写成可以直接加进英文提示词的短语"
+}
+
+判定：四项都 ≥ 3 且 artifacts ≥ 4 才 pass。拿不准时判 false，并在 issues 里写明拿不准的地方。</script>
+
+<script type="text/plain" id="p5">把镜头表里的台词整理成配音清单。只输出 JSON 数组。
+
+规则：
+- 每个 line_zh 不为空的镜头出一条。
+- text：改成口语，适合朗读；保留原意，每句不超过 20 字。数字写成汉字读法。
+- emo_text：一句中文情绪描述，给 IndexTTS 用，例如「压低声音，带一点急」「平静，有点累」。
+- emo_alpha：0.4–0.8。情绪越强越高，旁白用 0.4。
+- start_offset：这句在本镜里从第几秒开始说，一般 0.3–0.8。
+- speaker：角色 id，旁白写 narrator。
+
+格式：
+[{"id": 1, "shot": 3, "speaker": "A", "text": "...", "emo_text": "...", "emo_alpha": 0.6, "start_offset": 0.5}]
+
+镜头表：
+（这里贴 02-shots.json 的 shots 部分）</script>
+
+<script type="text/plain" id="p6">字幕规则（给 Agent，不调 Qwen；时间用脚本算）：
+- 每句台词一条字幕。开始 = 该镜在成片里的起点 + start_offset；结束 = 开始 + ffprobe 量出的这句 wav 时长 + 0.2 秒。
+- 每行不超过 16 个中文字，超过就在标点处断成两行；去掉句末句号。
+- 前后两条字幕至少隔 0.1 秒，不能重叠。
+- 文件存 UTF-8（无 BOM）的 subs.srt；时间格式 00:00:01,500 --> 00:00:03,200。
+- 烧字幕时指定字体 Microsoft YaHei，字号 14，底部留边 60，白字黑描边。</script>
+
+<script type="text/plain" id="c-pagefile"># 管理员 PowerShell。改完必须重启才生效；重启前先问 Max。
+$cs = Get-CimInstance Win32_ComputerSystem
+Set-CimInstance -InputObject $cs -Property @{ AutomaticManagedPagefile = $false }
+
+$pf = Get-CimInstance Win32_PageFileSetting -Filter "Name='C:\\pagefile.sys'"
+if (-not $pf) {
+  New-CimInstance -Namespace root/cimv2 -ClassName Win32_PageFileSetting -Property @{
+    Name = 'C:\pagefile.sys'
+    InitialSize = [uint32]16384
+    MaximumSize = [uint32]32768
+  }
+} else {
+  Set-CimInstance -InputObject $pf -Property @{ InitialSize = [uint32]16384; MaximumSize = [uint32]32768 }
+}
+
+# 读回：应为 False，以及 16384 / 32768
+Get-CimInstance Win32_ComputerSystem | Select-Object AutomaticManagedPagefile
+Get-CimInstance Win32_PageFileSetting | Select-Object Name, InitialSize, MaximumSize
+# Max 同意后：shutdown /r /t 0</script>
+
+<script type="text/plain" id="c-nodes">cd D:\aigc-film\ComfyUI\custom_nodes
+git clone https://github.com/nicolab28/ComfyUI-ClipProj.git
+git clone https://github.com/xmarre/ComfyUI-Spectrum-MiniMax-H3.git
+cd ..
+python main.py --lowvram --fp16-vae
+# 浏览器打开 http://127.0.0.1:8188 ，导入 workflows\MiniMax_H3_FL2V_8GB_VRAM.json
+# 必改：FL2V 节点 608×352 / 124 帧 → 480×864 / 158 帧</script>
+
+<script type="text/plain" id="c-key"># 关键帧：SDXL 出的 768×1344 缩成 H3 要的 480×864（先等比缩放再居中裁切）
+ffmpeg -y -i frames\raw\shot01_first.png -vf "scale=494:864:flags=lanczos,crop=480:864" frames\shot01_first.png
+
+# 把一个文件夹的关键帧拼成联系表（4 列），给 Max 过目
+ffmpeg -y -pattern_type sequence -i frames\shot%02d_first.png -vf "scale=240:432,tile=4x4:padding=8:color=white" frames\contact_sheet.png</script>
+
+<script type="text/plain" id="c-tts">cd D:\aigc-film
+git clone https://github.com/index-tts/index-tts.git
+cd index-tts
+pip install -U uv
+uv sync --extra webui
+uv tool install "huggingface-hub"
+hf download IndexTeam/IndexTTS-2 --local-dir=checkpoints_2
+uv run tools/gpu_check.py
+
+# Python 调用（8GB 用 FP16；Windows 不装 DeepSpeed）
+from indextts.infer_v2 import IndexTTS2
+tts = IndexTTS2(cfg_path="checkpoints_2/config.yaml", model_dir="checkpoints_2",
+                use_fp16=True, use_cuda_kernel=False, use_deepspeed=False)
+tts.infer(spk_audio_prompt="refs/voice_A.wav", text="她把灯笼举高了一点。",
+          output_path="audio/line01.wav", emo_alpha=0.6,
+          use_emo_text=True, emo_text="压低声音，带一点急", use_random=False, verbose=True)</script>
+
+<script type="text/plain" id="c-ffmpeg"># 1. 每镜放大：480×864 → 720×1296 → 裁成 720×1280（不要直接拉伸）
+ffmpeg -y -i clips\shot01.mp4 -vf "scale=720:1296:flags=lanczos,crop=720:1280,fps=24" -c:v libx264 -crf 18 -pix_fmt yuv420p -an up\shot01.mp4
+
+# 2. 拼接：list.txt 每行一个 file 'up/shot01.mp4'
+ffmpeg -y -f concat -safe 0 -i list.txt -c copy joined.mp4
+
+# 3. 把一句台词放到第 12.5 秒（毫秒 12500），多句时每句一个 adelay，再 amix
+ffmpeg -y -i audio\line01.wav -i audio\line02.wav -filter_complex "[0:a]adelay=12500|12500[a0];[1:a]adelay=21300|21300[a1];[a0][a1]amix=inputs=2:normalize=0[v]" -map "[v]" voice.wav
+
+# 4. 配音 + 可选配乐（音量 0.2）
+ffmpeg -y -i joined.mp4 -i voice.wav -i music.wav -filter_complex "[2:a]volume=0.2[m];[1:a][m]amix=inputs=2:duration=first:normalize=0[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest mix.mp4
+
+# 5. 最后一次编码烧中文字幕
+ffmpeg -y -i mix.mp4 -vf "subtitles=subs.srt:charenc=UTF-8:force_style='FontName=Microsoft YaHei,FontSize=14,MarginV=60,Outline=1'" -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a copy final\film_720x1280.mp4
+
+# 6. 读回核对
+ffprobe -v error -show_entries stream=width,height,r_frame_rate,codec_type -show_entries format=duration -of compact final\film_720x1280.mp4</script>
+
+<script>
+{
+const ST=[
+ {n:"0",t:"体检与审批单",m:"只查不装",ram:"",tm:"约 30 分钟",stop:"批下载和改动"},
+ {n:"1",t:"剧本与镜头表",m:"P1 P2 P3",ram:"q",tm:"约 30 分钟",stop:"定题材、剧本定稿"},
+ {n:"2",t:"页面文件",m:"16384 / 32768 MB",ram:"",tm:"5 分钟 + 重启",stop:"批准重启"},
+ {n:"3",t:"装 ComfyUI + H3",m:"约 22GB 权重",ram:"c",tm:"1–2 小时",stop:""},
+ {n:"4",t:"关键帧",m:"SDXL 首帧 + 尾帧",ram:"c",tm:"未实测",stop:"挑定妆图"},
+ {n:"5",t:"跑镜头",m:"H3，10–14 条",ram:"c",tm:"每条约 10 分钟",stop:""},
+ {n:"6",t:"配音",m:"IndexTTS-2，P5",ram:"t",tm:"约 20 分钟",stop:"给参考声音"},
+ {n:"7",t:"合成",m:"放大、混音、字幕",ram:"f",tm:"约 20 分钟",stop:""},
+ {n:"8",t:"交付核对",m:"ffprobe 读回",ram:"f",tm:"10 分钟",stop:""}
+];
+const RL={q:"Qwen4",c:"ComfyUI",t:"IndexTTS",f:"ffmpeg"};
+const g=document.getElementById("laneGrid");
+let h='<div class="h lab">阶段</div>'+ST.map(s=>`<div class="st"><div class="n num">${s.n}</div><div class="h">${s.t}</div><div class="m">${s.m} · ${s.tm}${s.ram?" · "+RL[s.ram]:""}</div>${s.stop?`<div class="stop m">${s.stop}</div>`:""}</div>`).join("");
+h+='<div class="lab">内存里是谁</div>'+ST.map(s=>`<div class="ram">${s.ram?`<div class="bar ${s.ram}">${RL[s.ram]}</div>`:""}</div>`).join("");
+h+='<div class="lab tmr">估计耗时</div>'+ST.map(s=>`<div class="tm tmr">${s.tm}</div>`).join("");
+h+='<div class="lab">停下</div>'+ST.map(s=>`<div class="ram">${s.stop?`<span class="stop">${s.stop}</span>`:""}</div>`).join("");
+g.innerHTML=h;
+
+const SG=[
+ ["0","体检与一次性审批单","查显卡、内存、磁盘、页面文件、已装软件，以及 Qwen4 的量化档、上下文和视觉。把要下载、要改的东西列成一张单子。","交审批单，等批"],
+ ["1","剧本与镜头表","P1 出剧本；P2 拆 10–14 镜，帧数只用 90、124、158；P3 一镜一调补齐三段英文提示词。","定题材；剧本定稿"],
+ ["2","页面文件","设成初始 16384MB、最大 32768MB。不设的话，16GB 内存加载模型会报 1455。","重启前问"],
+ ["3","装 ComfyUI + H3","照 reventadirecta 仓库装，导入 8GB 工作流，把默认的 608×352、124 帧改成 480×864、158 帧，跑 1 步冒烟。",""],
+ ["4","关键帧","SDXL 出定妆图；每镜文生图出首帧，图生图出尾帧，人物才一致；缩成 480×864。","挑定妆图"],
+ ["5","跑镜头","先跑第 1 镜报真实耗时，再批量；每镜最多 3 次，不够就降帧数。",""],
+ ["6","配音","IndexTTS-2 开 FP16，逐句生成，量真实时长。","要参考声音"],
+ ["7","合成","720×1296 裁成 720×1280，拼接、混音、烧字幕，片尾标注 AI 生成。",""],
+ ["8","交付核对","ffprobe 读回规格，从头看一遍，log 里写各阶段耗时。","交片，不发布"]
+];
+document.getElementById("stageList").innerHTML=SG.map(s=>`<div class="sg"><div class="num">${s[0]}</div><div><h3>${s[1]}</h3><p>${s[2]}</p>${s[3]?`<span class="stop">${s[3]}</span>`:""}</div></div>`).join("");
+
+const PR=[
+ ["p1","P1 剧本","Qwen4，可开低强度思考。贴 Max 的随笔或题材，产出剧本和中英双语的角色外貌句。","阶段 1"],
+ ["p2","P2 镜头表","Qwen4，关思考，用 schema 约束输出。10–14 镜，帧数只能是 90、124、158。","阶段 1"],
+ ["p3","P3 单镜提示词","Qwen4，一镜一次新请求。产出 SDXL 首帧、尾帧和 H3 三段式提示词。","阶段 1"],
+ ["p4","P4 审片","需要 Qwen4 带 mmproj 视觉。审关键帧或成片抽帧，给出打分和重出建议。","阶段 4、5"],
+ ["p5","P5 配音清单","Qwen4，关思考。把台词改成口语，配上 IndexTTS 的情绪描述。","阶段 6"],
+ ["p6","P6 字幕规则","不调 Qwen：时间由脚本按真实音频时长算。","阶段 7"]
+];
+document.getElementById("promptList").innerHTML=PR.map(p=>`<div class="card"><div class="cardhead"><div><h3>${p[1]}</h3><p>${p[2]}</p></div><div class="copyrow" style="margin:0"><span class="tag">${p[3]}</span><button data-copy="${p[0]}" id="b-${p[0]}">复制</button></div></div><pre data-src="${p[0]}"></pre></div>`).join("");
+
+const CM=[
+ ["c-pagefile","页面文件","阶段 2。管理员 PowerShell，改完读回再重启。"],
+ ["c-nodes","节点与启动","阶段 3。两个自定义节点、启动参数和必改的默认值。"],
+ ["c-key","关键帧缩放与联系表","阶段 4。768×1344 缩成 480×864，拼联系表给 Max 挑。"],
+ ["c-tts","IndexTTS-2","阶段 6。安装、下载权重、FP16 调用。"],
+ ["c-ffmpeg","放大、拼接、混音、字幕","阶段 7–8。"]
+];
+document.getElementById("cmdList").innerHTML=CM.map(p=>`<div class="card"><div class="cardhead"><div><h3>${p[1]}</h3><p>${p[2]}</p></div><button data-copy="${p[0]}" id="b-${p[0]}">复制</button></div><pre data-src="${p[0]}"></pre></div>`).join("");
+
+const CAM=[["Push In / Pull Out","机位推近 / 拉远"],["Zoom In / Zoom Out","变焦推 / 拉"],["Pan Left / Right","原地左右摇"],["Truck Left / Right","机位左右平移"],["Tilt Up / Down","原地上下摇"],["Pedestal Up / Down","机位升 / 降"],["Arc Shot","绕主体弧形移动"],["Tracking Shot","跟拍"],["Static Shot","固定机位"],["Shake Slightly / Strongly","轻微 / 强烈晃动"],["POV","主观视角"]];
+document.getElementById("camTable").innerHTML=CAM.map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td></tr>`).join("");
+
+const SRC=[
+ ["MiniMax H3 视频提示词写作指南（官方）","https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_base_en.md"],
+ ["Comfy 文档：H3 提示词指南","https://docs.comfy.org/zh/tutorials/video/minimax/minimax-h3-prompt-guide"],
+ ["MiniMax H3 模型卡与许可证","https://huggingface.co/MiniMaxAI/MiniMax-H3"],
+ ["reventadirecta：H3 8GB 显存工作流（4060 Laptop + 16GB 实测）","https://github.com/reventadirecta/MiniMax-H3-ComfyUI-8GB-VRAM"],
+ ["starsfriday：H3 W4A8 权重","https://huggingface.co/starsfriday/MiniMax-H3-w4a8"],
+ ["Stick9190：Qwen3-VL 4B INT8 编码器","https://huggingface.co/Stick9190/qwen3vl_4b_int8_convrot"],
+ ["Kijai：H3 实验权重（INT8 视频 VAE）","https://huggingface.co/Kijai/MiniMax-H3-experimental"],
+ ["NicoLab28：ClipProj 投影","https://huggingface.co/NicoLab28/ClipProj-MiniMax-H3"],
+ ["ComfyUI-ClipProj 节点","https://github.com/nicolab28/ComfyUI-ClipProj"],
+ ["ComfyUI-Spectrum-MiniMax-H3 节点","https://github.com/xmarre/ComfyUI-Spectrum-MiniMax-H3"],
+ ["Qwen4-35B-A3B 模型卡（采样参数、关思考）","https://huggingface.co/Qwen/Qwen4-35B-A3B"],
+ ["Unsloth：Qwen4-35B-A3B GGUF 与 mmproj","https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF"],
+ ["IndexTTS（官方仓库与许可证）","https://github.com/index-tts/index-tts"],
+ ["微软文档：Win32_PageFileSetting","https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-pagefilesetting"],
+ ["邯郸和氏璧奖赛事页","https://www.hdopc.com/competition/"]
+];
+const sl=document.getElementById("srcList");
+SRC.forEach(s=>{const li=document.createElement("li");const a=document.createElement("a");a.href=s[1];a.textContent=s[0];li.appendChild(a);sl.appendChild(li)});
+
+const txt=id=>document.getElementById(id).textContent.replace(/^\n/,"");
+document.querySelectorAll("pre[data-src]").forEach(p=>{p.textContent=txt(p.dataset.src)});
+
+const say=(btn,msg)=>{const row=btn.closest(".copyrow")||btn.parentElement;let s=row.querySelector(".ok");if(!s){s=document.createElement("span");s.className="ok";s.setAttribute("aria-live","polite");row.appendChild(s)}s.textContent=msg;clearTimeout(s._t);s._t=setTimeout(()=>{s.textContent=""},2600)};
+const copy=async(text,btn,pre)=>{
+ try{await navigator.clipboard.writeText(text);say(btn,"已复制")}
+ catch(e){if(pre){const r=document.createRange();r.selectNodeContents(pre);const sel=getSelection();sel.removeAllRanges();sel.addRange(r)}say(btn,"浏览器不让复制，已选中，按 Ctrl+C")}
+ if(pre){pre.classList.remove("flash");void pre.offsetWidth;pre.classList.add("flash")}
+};
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.copytext){copy(b.dataset.copytext,b,null)}
+ if(b.dataset.copy){const id=b.dataset.copy;copy(txt(id),b,document.querySelector(`pre[data-src="${id}"]`))}
+ if(b.hasAttribute("data-copyall")){
+  const parts=[["","brief"]].concat(PR.map(p=>[p[1],p[0]])).concat(CM.map(c=>["命令："+c[1],c[0]]));
+  const all=parts.map(([h,id])=>(h?"\n\n==================== "+h+" ====================\n\n":"")+txt(id)).join("");
+  copy(all,b,null);
+ }
+});
+}
+</script>
+</body>
+</html>
