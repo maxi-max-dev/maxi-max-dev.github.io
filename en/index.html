@@ -288,6 +288,9 @@
   @media(min-width:561px) and (max-width:760px){.project-award{gap:8px;padding:11px 9px;font-size:11px}.award-brand{width:48px;flex-basis:48px}.award-logo{width:48px}.award-result{gap:4px}}
   @media(max-width:860px){.work.lead .project-awards{order:1}.work.lead .vis{order:2}}
   @media(max-width:560px){.project-awards{grid-template-columns:1fr;gap:7px}.project-award{padding:10px 12px}.award-brand{width:76px;flex-basis:76px}}
+  .grid .borrow-fire .gbody p{display:block;-webkit-line-clamp:unset;overflow:visible}
+  .borrow-fire .cnonly{align-self:flex-start}
+  @media(max-width:560px){.borrow-fire .cnonly{font-size:10px;letter-spacing:.04em;padding:4px 6px}}
 </style>
 <link rel="stylesheet" href="../assets/agent-tools.css">
 </head>
@@ -500,6 +503,16 @@
   <p class="gridintro reveal">↓ The rest, most open right in the browser</p>
   <div class="grid folded" id="worksgrid">
 
+    <a class="gcard reveal borrow-fire" href="/borrow-fire/" target="_blank" rel="noopener">
+      <div class="gthumb"><img src="../assets/p-borrow-fire.jpg" alt="Borrow Fire boss blocking two-shot attacks" loading="lazy"></div>
+      <div class="gbody">
+        <h3><span class="pic" data-icon="flame"></span>Borrow Fire</h3>
+        <div class="en">借火</div>
+        <span class="cnonly">Chinese only</span>
+        <p>Hold to catch shots. Release to fire back. Two shots blocked? Try one.</p>
+        <span class="go">Play now <span class="ar">↗</span></span>
+      </div>
+    </a>
     <a class="gcard reveal" href="https://www.modelscope.cn/studios/maximax/shengwenzoo" target="_blank" rel="noopener">
       <div class="gthumb"><img src="../assets/p-shengwen.jpg" alt="Voice Creatures: a creature hatched from 5 seconds of sound" loading="lazy"></div>
       <div class="gbody">
@@ -640,7 +653,8 @@ ledger:['.....k......','....kkk.....','.....k......','..kkkkkkk...','..k..k..k..
 compound:['..........y.','.........y..','........yg..','.......yg...','.....yyg.b..','..yyygbb....','yyygbb......','kkkkkkkkkkkk'],
 cycle:['..bbb.......','.b...b......','b.....b.....','.......b...b','........bbb.','.y..r..y..r.','kkkkkkkkkkkk'],
 pill:['............','.....xx.....','.....xx.....','...xxxxxx...','...xxxxxx...','.....xx.....','.....xx.....','............'],
-flower:['....pp.pp...','...ppppppp..','...ppyyypp..','...ppyyypp..','...ppppppp..','....pp.pp...','......g.....','......g.....','....g.g.....','.....gg.....']
+flower:['....pp.pp...','...ppppppp..','...ppyyypp..','...ppyyypp..','...ppppppp..','....pp.pp...','......g.....','......g.....','....g.g.....','.....gg.....'],
+flame:['.....x......','....xx......','....xxx..x..','...xxyxx.x..','..xxyyxxxx..','..xyyyyxxx..','.xxyywyyxx..','.xxywwwyxx..','..xyyyyyx...','...kkkkk....']
 };
 function pxsvg(name){
   var map=ICONS[name]; if(!map) return '';

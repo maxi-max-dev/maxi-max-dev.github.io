@@ -3,18 +3,22 @@
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://maxxam.xyz/</loc>
-    <lastmod>2026-10-17</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://maxxam.xyz/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://maxxam.xyz/en/"/>
   </url>
   <url>
     <loc>https://maxxam.xyz/en/</loc>
-    <lastmod>2026-10-17</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://maxxam.xyz/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://maxxam.xyz/en/"/>
   </url>
   <url>
     <loc>https://maxxam.xyz/xhs-research/</loc>
     <lastmod>2026-08-21</lastmod>
+  </url>
+  <url>
+    <loc>https://maxxam.xyz/borrow-fire/</loc>
+    <lastmod>2026-12-13</lastmod>
   </url>
 </urlset>
